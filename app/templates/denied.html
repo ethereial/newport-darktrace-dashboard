@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Access denied · Newport Darktrace{% endblock %}
+{% block body %}
+<main class="gate">
+  <h1>You don't have access</h1>
+  <p>You signed in with Microsoft, but this account is not in the City of Newport IT security group that is allowed to open the dashboard.</p>
+  {% if email %}<p>Signed in as <strong>{{ email }}</strong>.</p>{% endif %}
+  <p>Ask the Microsoft 365 admin to add that account to the IT group. After they add you, sign out and sign in again.</p>
+  <form method="post" action="/auth/logout">
+    <button type="submit">Sign out</button>
+  </form>
+</main>
+{% endblock %}

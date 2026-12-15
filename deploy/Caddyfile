@@ -1,0 +1,9 @@
+# Replace the hostname, then run Caddy on the same machine as the dashboard.
+# Caddy gets a Let's Encrypt certificate by itself when ports 80 and 443 are open.
+#
+# Internal certificate instead of Let's Encrypt: add a line `tls internal`
+# inside the site block. Browsers will warn until the city trusts that certificate.
+
+darktrace.example.com {
+	reverse_proxy 127.0.0.1:8080
+}

@@ -1,0 +1,33 @@
+# Practice mode is the default so `docker compose up` works with no secrets.
+# For the city server, copy .env.example to .env and set DEMO_MODE=false.
+
+name: newport-darktrace
+
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8080}:8080"
+    environment:
+      DEMO_MODE: ${DEMO_MODE:-true}
+      APP_BASE_URL: ${APP_BASE_URL:-http://127.0.0.1:8080}
+      SESSION_SECRET: ${SESSION_SECRET:-demo-only-not-for-production}
+      ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-}
+      ENTRA_CLIENT_ID: ${ENTRA_CLIENT_ID:-}
+      ENTRA_CLIENT_SECRET: ${ENTRA_CLIENT_SECRET:-}
+      ENTRA_ALLOWED_GROUP_ID: ${ENTRA_ALLOWED_GROUP_ID:-}
+      DARKTRACE_CLIENT_ID: ${DARKTRACE_CLIENT_ID:-}
+      DARKTRACE_CLIENT_SECRET: ${DARKTRACE_CLIENT_SECRET:-}
+      DARKTRACE_ACCESS_ID: ${DARKTRACE_ACCESS_ID:-dt-30624-01-threat-visualiser-instance}
+      DARKTRACE_UI_BASE: ${DARKTRACE_UI_BASE:-https://dt-30624-01.ui.darktrace.com}
+      DARKTRACE_DEPLOYMENT_ID: ${DARKTRACE_DEPLOYMENT_ID:-}
+      DARKTRACE_EMAIL_ACCESS_ID: ${DARKTRACE_EMAIL_ACCESS_ID:-}
+      DARKTRACE_DMARC_ACCESS_ID: ${DARKTRACE_DMARC_ACCESS_ID:-}
+      DARKTRACE_CSENSOR_ACCESS_ID: ${DARKTRACE_CSENSOR_ACCESS_ID:-}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s

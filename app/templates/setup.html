@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Setup needed · Newport Darktrace{% endblock %}
+{% block body %}
+<main class="gate">
+  <h1>This dashboard needs a few settings</h1>
+  <ul>
+    {% for problem in problems %}
+    <li>{{ problem }}</li>
+    {% endfor %}
+  </ul>
+  <p>The steps are in the README that came with this app. The health check at <code>/health</code> still answers while this page is showing.</p>
+</main>
+{% endblock %}

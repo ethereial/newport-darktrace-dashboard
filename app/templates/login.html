@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Newport Darktrace{% endblock %}
+{% block body %}
+<main class="gate">
+  <div class="brand">
+    <div class="mark" aria-hidden="true">N</div>
+    <h1>Newport Darktrace</h1>
+  </div>
+  {% if auth_required %}
+  <p>Sign in with your City of Newport Microsoft account. Only members of the IT security group can open the dashboard.</p>
+  <p><a class="button" href="/auth/login">Sign in with Microsoft</a></p>
+  {% else %}
+  <p>Practice mode is on, and Microsoft sign-in is not configured. You can open the practice dashboard without an account. Do not use practice mode on the city server.</p>
+  <p><a class="button" href="/">Open the practice dashboard</a></p>
+  {% endif %}
+</main>
+{% endblock %}

@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+{% block title %}Newport Darktrace{% endblock %}
+{% block body %}
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">N</div>
+      <div>
+        <h1>City of Newport, Oregon</h1>
+        <p class="sub">IT security · Darktrace · read only · Pacific time</p>
+      </div>
+    </div>
+    <div class="who">
+      <strong>{{ dash.generated_label }}</strong>
+      {% if user %}
+        {{ user.name }}{% if user.email %} · {{ user.email }}{% endif %}
+        <form method="post" action="/auth/logout">
+          <button class="quiet" type="submit">Sign out</button>
+        </form>
+      {% elif not auth_required %}
+        Practice view · sign-in is off
+      {% endif %}
+      <div>Refreshes every {{ refresh_seconds }} seconds</div>
+    </div>
+  </header>
+
+  {% if dash.demo %}
+  <div class="banner" id="demo-banner">
+    Demo mode. These are practice alerts for a walkthrough, not live Darktrace data.
+  </div>
+  {% endif %}
+
+  {% if dash.notices %}
+  <ul class="notices">
+    {% for notice in dash.notices %}
+    <li>{{ notice }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <div class="layout">
+    <section class="panel span-2" id="critical">
+      <h2>Critical now</h2>
+      <p class="hint">Last 24 hours, plus RESPOND actions that are still active. AI Analyst scores of 80 or higher, any Microsoft 365 or SaaS account hijack, any OT or SCADA activity, and any Antigena or RESPOND action.</p>
+      <p class="critical-count" id="critical-count">{{ dash.critical|length }}</p>
+      {% if dash.critical %}
+        {% for item in dash.critical %}
+        <article class="alert">
+          <div class="score">{{ item.score_label }}</div>
+          <div>
+            <h3>{{ item.title }}</h3>
+            <p class="meta">{{ item.kind }} · {{ item.device }} · {{ item.time_label }}</p>
+            <div class="tags">
+              {% for reason in item.reasons %}
+              <span class="tag {{ 'score' if 'score' in reason else 'hijack' if 'hijack' in reason else 'ot' if 'OT' in reason else 'response' }}">{{ reason }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          {% if item.link %}
+          <a href="{{ item.link }}" target="_blank" rel="noopener noreferrer">Open in Darktrace</a>
+          {% endif %}
+        </article>
+        {% endfor %}
+      {% else %}
+        <p class="empty">Nothing in the critical set right now.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel" id="incidents">
+      <h2>AI Analyst incidents</h2>
+      <p class="hint">Last 7 days · {{ dash.incident_total }} incident{{ '' if dash.incident_total == 1 else 's' }}. Sort by score, time, or device.</p>
+      {% if dash.incident_message %}
+        <p class="empty">{{ dash.incident_message }}</p>
+      {% else %}
+      <table>
+        <thead>
+          <tr>
+            <th><a class="{{ 'active' if sort == 'score' else '' }}" href="?sort=score&amp;dir={{ 'asc' if sort == 'score' and direction == 'desc' else 'desc' }}">Score</a></th>
+            <th><a class="{{ 'active' if sort == 'time' else '' }}" href="?sort=time&amp;dir={{ 'asc' if sort == 'time' and direction == 'desc' else 'desc' }}">Time</a></th>
+            <th><a class="{{ 'active' if sort == 'device' else '' }}" href="?sort=device&amp;dir={{ 'asc' if sort == 'device' and direction == 'desc' else 'desc' }}">Device</a></th>
+            <th>Incident</th>
+          </tr>
+        </thead>
+        <tbody id="incident-rows">
+          {% for item in dash.incidents %}
+          <tr>
+            <td><span class="score-pill {{ item.band }}">{{ item.score_label }}</span></td>
+            <td>{{ item.time_label }}</td>
+            <td>{{ item.device }}</td>
+            <td>
+              {% if item.link %}<a href="{{ item.link }}" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}
+              {% if item.acknowledged %}<span class="badge">Acknowledged</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+      <noscript><p>This page reloads every 60 seconds. Refresh it yourself if scripts are blocked.</p></noscript>
+    </section>
+
+    <section class="panel" id="breaches">
+      <h2>Model breaches</h2>
+      <p class="hint">Scores shown out of 100. A Darktrace score of 0.80 is 80.</p>
+      <h3>Last 24 hours</h3>
+      <div class="bands" id="bands-24h">
+        <div class="band high"><strong id="band-24h-high">{{ dash.bands_24h.high }}</strong><span>80 and up</span></div>
+        <div class="band medium"><strong id="band-24h-medium">{{ dash.bands_24h.medium }}</strong><span>50 to 79</span></div>
+        <div class="band low"><strong id="band-24h-low">{{ dash.bands_24h.low }}</strong><span>Under 50</span></div>
+      </div>
+      <h3>Last 7 days</h3>
+      <div class="bands" id="bands-7d">
+        <div class="band high"><strong id="band-7d-high">{{ dash.bands_7d.high }}</strong><span>80 and up</span></div>
+        <div class="band medium"><strong id="band-7d-medium">{{ dash.bands_7d.medium }}</strong><span>50 to 79</span></div>
+        <div class="band low"><strong id="band-7d-low">{{ dash.bands_7d.low }}</strong><span>Under 50</span></div>
+      </div>
+      {% if dash.breach_message %}
+        <p class="empty">{{ dash.breach_message }}</p>
+      {% endif %}
+    </section>
+
+    <section class="panel" id="top">
+      <h2>Top devices and accounts</h2>
+      <p class="hint">Alert counts from AI Analyst incidents and model breaches in the last 7 days.</p>
+      <div class="two">
+        <div>
+          <h3>Devices</h3>
+          {% for row in dash.top_devices %}
+          <div class="bar-row">
+            <p><span>{{ row.name }}</span><span>{{ row.count }}</span></p>
+            <div class="track"><div class="fill" style="width: {{ row.width }}%"></div></div>
+          </div>
+          {% else %}
+          <p class="empty">No devices in this window.</p>
+          {% endfor %}
+        </div>
+        <div>
+          <h3>Accounts</h3>
+          {% for row in dash.top_accounts %}
+          <div class="bar-row">
+            <p><span>{{ row.name }}</span><span>{{ row.count }}</span></p>
+            <div class="track"><div class="fill" style="width: {{ row.width }}%"></div></div>
+          </div>
+          {% else %}
+          <p class="empty">No accounts in this window.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="breach-list">
+      <h2>Highest model breaches</h2>
+      <h3>Last 24 hours</h3>
+      {% if dash.breaches_24h %}
+      <table>
+        <thead><tr><th>Score</th><th>Time</th><th>Device</th><th>Model</th></tr></thead>
+        <tbody>
+          {% for item in dash.breaches_24h %}
+          <tr>
+            <td><span class="score-pill {{ item.band }}">{{ item.score_label }}</span></td>
+            <td>{{ item.time_label }}</td>
+            <td>{{ item.device }}</td>
+            <td>
+              {% if item.link %}<a href="{{ item.link }}" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}
+              {% if item.acknowledged %}<span class="badge">Acknowledged</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty">None in the last 24 hours.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel" id="email">
+      <h2>Email security</h2>
+      <p class="hint">Held and actioned mail from Darktrace / EMAIL, when that product answers.</p>
+      {% if dash.email.available %}
+      <div class="stats">
+        <div><strong id="email-held">{{ dash.email.held if dash.email.held is not none else "—" }}</strong><span>Held</span></div>
+        <div><strong id="email-actioned">{{ dash.email.actioned if dash.email.actioned is not none else "—" }}</strong><span>Actioned</span></div>
+      </div>
+      {% if dash.email.threats %}
+      <h3>Top threats</h3>
+      <ul>
+        {% for row in dash.email.threats %}
+        <li>{{ row.name }} · {{ row.count }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% else %}
+      <p class="empty">{{ dash.email.message }}</p>
+      {% endif %}
+    </section>
+
+    <section class="panel" id="dmarc">
+      <h2>DMARC</h2>
+      <p class="hint">Domain compliance and new senders, when the DMARC product is in scope.</p>
+      {% if dash.dmarc.available %}
+      <table>
+        <thead><tr><th>Domain</th><th>Policy</th><th>Compliance</th></tr></thead>
+        <tbody>
+          {% for row in dash.dmarc.domains %}
+          <tr>
+            <td>{{ row.name }}</td>
+            <td>{{ row.policy }}</td>
+            <td>{{ row.compliance }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if dash.dmarc.new_senders %}
+      <h3>New senders</h3>
+      <ul>
+        {% for row in dash.dmarc.new_senders %}
+        <li>{{ row.name }} · {{ row.detail }}</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty">No new senders in this response.</p>
+      {% endif %}
+      {% else %}
+      <p class="empty">{{ dash.dmarc.message }}</p>
+      {% endif %}
+    </section>
+
+    <section class="panel span-2" id="health">
+      <h2>Sensors and appliance</h2>
+      <p class="hint">Master health, probes, and cSensor traffic. Last data time is the newest timestamp Darktrace reported.</p>
+      {% if dash.health.available %}
+      <div class="health-grid">
+        <div><span>Appliance</span><strong>{{ dash.health.hostname }}</strong></div>
+        <div><span>Version</span><strong>{{ dash.health.version }}</strong></div>
+        <div><span>Last data</span><strong id="last-data">{{ dash.health.last_data }}</strong></div>
+        <div><span>Traffic</span><strong>{{ dash.health.traffic }}</strong></div>
+      </div>
+      {% if dash.health.sensors %}
+      <table>
+        <thead><tr><th>Name</th><th>Kind</th><th>State</th><th>Last seen</th></tr></thead>
+        <tbody>
+          {% for row in dash.health.sensors %}
+          <tr>
+            <td>{{ row.name }}</td>
+            <td>{{ row.kind }}</td>
+            <td>{{ row.state }}</td>
+            <td>{{ row.last_label }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+      {% else %}
+      <p class="empty">{{ dash.health.message }}</p>
+      {% endif %}
+    </section>
+  </div>
+  <footer>Read only. This dashboard never acknowledges, changes, or responds to anything in Darktrace.</footer>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/refresh.js" defer></script>{% endblock %}
